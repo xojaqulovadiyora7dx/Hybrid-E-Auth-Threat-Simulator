@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid QR/OTP & Lightweight DL Simulator</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --warning: #ea580c;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--card);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        h1 {
+            font-size: 24px;
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        select, button {
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        /* Flowchart styling */
+        .flowchart {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .node {
+            width: 80%;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            text-align: center;
+            font-weight: 500;
+            background: #fff;
+            transition: all 0.3s ease;
+        }
+
+        .node.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(37, 99, 235, 0.2);
+        }
+
+        .node.success {
+            background-color: #f0fdf4;
+            border-color: var(--success);
+            color: #166534;
+        }
+
+        .node.danger {
+            background-color: #fef2f2;
+            border-color: var(--danger);
+            color: #991b1b;
+        }
+
+        .arrow {
+            font-size: 20px;
+            color: #94a3b8;
+            line-height: 1;
+        }
+
+        /* Terminal Logs */
+        .console {
+            background: #0f172a;
+            color: #38bdf8;
+            font-family: "Courier New", Courier, monospace;
+            padding: 20px;
+            border-radius: 8px;
+            height: 180px;
+            overflow-y: auto;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .log-system { color: #94a3b8; }
+        .log-success { color: #4ade80; }
+        .log-danger { color: #f87171; }
+        .log-warning { color: #fb923c; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Gibrid QR/OTP va Yengil DL-Monitoring Simulyatori</h1>
+    <div class="subtitle">Diyora Xo'jaqulova — Ilmiy Tadqiqot Eksperimental Modeli (2026)</div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="qrType">Skanerlash uchun QR-kod turini tanlang:</label>
+            <select id="qrType">
+                <option value="normal">Normal QR (Kompaniya rasmiy veb-sayti)</option>
+                <option value="phishing">Phishing QR (Bank sahifasi kloni - Quishing)</option>
+                <option value="malware">Malware Injection QR (Zararli avtomatik skript)</option>
+            </select>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button onclick="startSimulation()">Skanerlashni boshlash</button>
+        </div>
+    </div>
+
+    <!-- Vizual Blok-Sxema -->
+    <div class="flowchart">
+        <div id="node1" class="node">1. Foydalanuvchi qurilmasi: QR-kod skaner qilindi</div>
+        <div class="arrow">↓</div>
+        <div id="node2" class="node">2. Lightweight DL Layer: Neyron tarmog'i tahlili (Resurs-tejamkor filtr)</div>
+        <div class="arrow">↓</div>
+        <div id="node3" class="node">3. Tasniflash Natijasi: Kutilmoqda...</div>
+        <div class="arrow">↓</div>
+        <div id="node4" class="node">4. Yakuniy Bosqich: Kriptografik OTP / Xavfsizlik ssenariysi</div>
+    </div>
+
+    <!-- Console Logs -->
+    <div class="console" id="terminal">
+        <div class="log-system">[TIZIM]: Simulyator tayyor. QR-kod turini tanlang va tugmani bosing...</div>
+    </div>
+</div>
+
+<script>
+    const logs = document.getElementById('terminal');
+    
+    function log(text, type = 'system') {
+        const div = document.createElement('div');
+        div.className = `log-${type}`;
+        div.innerText = `[${new Date().toLocaleTimeString()}]: ${text}`;
+        logs.appendChild(div);
+        logs.scrollTop = logs.scrollHeight;
+    }
+
+    function resetNodes() {
+        document.querySelectorAll('.node').forEach(node => {
+            node.className = 'node';
+        });
+        document.getElementById('node3').innerText = '3. Tasniflash Natijasi: Kutilmoqda...';
+        document.getElementById('node4').innerText = '4. Yakuniy Bosqich: Kriptografik OTP / Xavfsizlik ssenariysi';
+    }
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function startSimulation() {
+        resetNodes();
+        const qrType = document.getElementById('qrType').value;
+        
+        // 1-Bosqich
+        const n1 = document.getElementById('node1');
+        n1.classList.add('active');
+        log('Skaner faollashdi. QR-kod tasviri matrisasi o'qilmoqda...', 'system');
+        await sleep(1000);
+
+        // 2-Bosqich
+        n1.classList.remove('active');
+        const n2 = document.getElementById('node2');
+        n2.classList.add('active');
+        log('Yengil vaznli Chuqur o'rganish (DL) modeli ishga tushdi (Pruned/Quantized CNN)...', 'system');
+        log('Skanerlangan URL belgilari va entropiyasi tahlil qilinmoqda...', 'system');
+        await sleep(1200);
+
+        // 3-Bosqich
+        n2.classList.remove('active');
+        const n3 = document.getElementById('node3');
+        n3.classList.add('active');
+
+        // Model parametrlari va natija (Maqoladagi 99% aniqlikka asoslangan)
+        if (qrType === 'normal') {
+            n3.innerText = '3. Tasniflash Natijasi: Class 0 (Normal QR) [Ishonch: 99.4%]';
+            n3.classList.add('success');
+            log('Model natijasi: CLASS 0 (Xavfsiz va toza QR-kod). F1-Score: 0.99', 'success');
+            await sleep(1000);
+
+            // 4-Bosqich (OTP generation)
+            n3.classList.remove('active');
+            const n4 = document.getElementById('node4');
+            n4.classList.add('success');
+            
+            // Tasodifiy OTP va Xesh simulyatsiyasi
+            const mockOTP = Math.floor(100000 + Math.random() * 900000);
+            const mockHash = btoa(mockOTP).substring(0, 10).toLowerCase();
+            
+            n4.innerHTML = `4. Tizimga ruxsat berildi!<br><small>OTP: ${mockOTP} | SHA-256 Xesh: ${mockHash}...</small>`;
+            log(`Kriptografik qatlam faollashdi. Dinamik OTP yaratildi: ${mockOTP}`, 'success');
+            log(`Xesh-kod serverga uzatildi. Autentifikatsiya MUVAFFAQIYATLI yopildi. ACCESS GRANTED.`, 'success');
+
+        } else if (qrType === 'phishing') {
+            n3.innerText = '3. Tasniflash Natijasi: Class 1 (Phishing / Quishing) [Ishonch: 98.9%]';
+            n3.classList.add('danger');
+            log('DIQQAT: Model FISHING (Quishing) hujumini aniqladi! F1-Score: 0.99', 'danger');
+            await sleep(1000);
+
+            // 4-Bosqich (Bloklash)
+            n3.classList.remove('active');
+            const n4 = document.getElementById('node4');
+            n4.classList.add('danger');
+            n4.innerText = '4. XAVFSIZLIK TO'SIG'I: Havola bloklandi va OTP generatsiyasi bekor qilindi!';
+            log('XAVF: Soxta interfeys aniqlanganligi sababli tarmoq trafigi uzildi. Foydalanuvchi ogohlantirildi.', 'danger');
+
+        } else if (qrType === 'malware') {
+            n3.innerText = '3. Tasniflash Natijasi: Class 2 (Malware Injection) [Ishonch: 85.2%]';
+            n3.classList.add('danger');
+            log('DIQQAT: Model ZARARLI DASTUR (Malware) yuklanish urinishini aniqladi. (Model Recall: 85%)', 'warning');
+            await sleep(1000);
+
+            // 4-Bosqich (Bloklash)
+            n3.classList.remove('active');
+            const n4 = document.getElementById('node4');
+            n4.classList.add('danger');
+            n4.innerText = '4. XAVFSIZLIK TO'SIG'I: Avtomatik yuklanish to'xtatildi!';
+            log('XAVF: Tizim `.apk/.exe` fayllar ssenariysini blokladi. Qurilma xavfsiz holatda.', 'danger');
+        }
+    }
+</script>
+
+</body>
+</html>
